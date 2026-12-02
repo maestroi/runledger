@@ -91,7 +91,7 @@ func serveCmd(args []string) {
 		if next == "" {
 			next = "/"
 		}
-		_ = ui.Tmpl.ExecuteTemplate(w, "login.html", map[string]any{"Next": next, "Error": ""})
+		_ = ui.Tmpl.ExecuteTemplate(w, "login.html", map[string]any{"Title": "Sign in", "Next": next, "Error": ""})
 	})
 	outer.HandleFunc("POST /login", func(w http.ResponseWriter, r *http.Request) {
 		if err := r.ParseForm(); err != nil {
@@ -105,7 +105,7 @@ func serveCmd(args []string) {
 		}
 		if got != *token {
 			_ = ui.Tmpl.ExecuteTemplate(w, "login.html", map[string]any{
-				"Next": next, "Error": "Invalid token",
+				"Title": "Sign in", "Next": next, "Error": "Invalid token",
 			})
 			return
 		}

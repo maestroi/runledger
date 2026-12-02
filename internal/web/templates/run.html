@@ -1,72 +1,34 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <title>Run {{.Run.ID}} — RunLedger</title>
-  <style>
-    :root { --bg:#f6f3ee; --ink:#1c1917; --muted:#44403c; --line:#d6d3d1; --acc:#0f766e; }
-    body { font-family: "IBM Plex Sans", "Segoe UI", sans-serif; margin:0; background:linear-gradient(180deg,#efe8dc,#f6f3ee 40%); color:var(--ink); font-size:1rem; line-height:1.5; }
-    header, main { padding:1.5rem 2rem; }
-    header { border-bottom:1px solid var(--line); }
-    h1 { margin:.4rem 0 0; font-size:2rem; line-height:1.2; letter-spacing:-0.02em; }
-    h2 { font-size:1.35rem; margin:1.5rem 0 .75rem; }
-    nav a { color:var(--acc); margin-right:1rem; text-decoration:none; font-weight:600; }
-    table { width:100%; border-collapse:collapse; background:#fff9; margin-top:1rem; }
-    th, td { text-align:left; padding:.55rem .7rem; border-bottom:1px solid var(--line); font-size:1rem; }
-    .muted { color:var(--muted); font-size:1rem; }
-    pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-    code { font-size:.95rem; }
-  </style>
-</head>
-<body>
-<header>
-  <nav><a href="/">Runs</a><a href="/compare?a={{.Run.ID}}">Compare from here</a></nav>
-  <h1>Run <code>{{.Run.ID}}</code></h1>
-  <p class="muted">status={{.Run.Status}} source={{.Run.Source}}
-    {{if .Snapshot}} cohort={{.Snapshot.Cohort}} deadline={{ptrInt .Snapshot.DeadlineSeconds}}s
-    {{if .Snapshot.ClonedFromID}} cloned_from={{.Snapshot.ClonedFromID}}{{end}}{{end}}
-  </p>
-</header>
-<main>
-  {{with .Snapshot}}
-  <details><summary>Saved run configuration</summary><pre>{{prettyJSON .ConfigJSON}}</pre></details>
-  {{end}}
-  <h2>Attempts</h2>
-  <table>
-    <thead>
-      <tr>
-        <th>Task</th><th>Model</th><th>Iter</th>
-        <th>Agent exit</th><th>Judge exit</th><th>Clean</th>
-        <th>Seconds</th><th>Peak GPU MiB</th><th>Telemetry</th><th>Artifacts</th>
-      </tr>
-    </thead>
-    <tbody>
-      {{range .Attempts}}
-      <tr>
-        <td>{{.TaskID}}</td>
-        <td>{{.ModelProfileID}}</td>
-        <td>{{.Iteration}}</td>
-        <td>{{ptrInt .AgentExit}}</td>
-        <td>{{ptrInt .JudgeExit}}</td>
-        <td>{{yesNo .Clean}}</td>
-        <td>{{ptrFloat .Seconds}}</td>
-        <td>{{ptrFloat .GPUPeakMiB}}</td>
-        <td>{{with .Telemetry}}<details><summary>Decode {{ptrFloat .DecodeTokensPerSecond}} tok/s</summary>
-          <div>Prefill {{ptrFloat .PrefillTokensPerSecond}} tok/s</div>
-          <div>TTFT p50 {{ptrFloat .TTFTMillisP50}} ms</div>
-          <div>Tokens in / out / reasoning {{ptrInt .InputTokens}} / {{ptrInt .OutputTokens}} / {{ptrInt .ReasoningTokens}}</div>
-          <div>Cache read / write {{ptrInt .CacheReadTokens}} / {{ptrInt .CacheWriteTokens}}</div>
-          <div>Model requests {{ptrInt .ModelRequests}} · completed steps {{ptrInt .CompletedModelSteps}}</div>
-          <div>Inference samples {{ptrInt .InferenceSamples}} · MTP acceptance (0–1) {{ptrFloat .MTPAcceptance}}</div>
-          {{with .ToolCalls}}<ul>{{range $name, $count := .}}<li>{{$name}} {{$count}}</li>{{end}}</ul>{{end}}
-        </details>{{else}}—{{end}}</td>
-        <td class="muted">{{.ArtifactDir}}</td>
-      </tr>
-      {{else}}
-      <tr><td colspan="10" class="muted">No attempts.</td></tr>
-      {{end}}
-    </tbody>
-  </table>
-</main>
-</body>
-</html>
+{{template "head" .}}
+<div class="row" style="display:flex;justify-content:space-between;align-items:center">
+<h1>Run <code>{{short .Run.ID}}</code> <span class="badge {{.Run.Status}}">{{.Run.Status}}</span></h1>
+<span><a class="btn" href="/compare?a={{.Run.ID}}">Compare</a>
+<form class="inline" method="post" action="/runs/{{.Run.ID}}/retest"><button class="btn">Retest</button></form></span></div>
+<p class="muted">source {{.Run.Source}}{{with .Snapshot}} · cohort {{.Cohort}} · deadline {{ptrInt .DeadlineSeconds}}s{{if .ClonedFromID}} · cloned from <a href="/runs/{{.ClonedFromID}}">{{short .ClonedFromID}}</a>{{end}}{{end}}</p>
+{{with .Snapshot}}<details><summary>Saved run configuration</summary><pre>{{prettyJSON .ConfigJSON}}</pre></details>{{end}}
+
+<h2>Task × model</h2>
+{{if .Matrix.Tasks}}
+<table class="heat"><thead><tr><th></th>{{range .Matrix.Models}}<th>{{.}}</th>{{end}}</tr></thead><tbody>
+{{range $t := .Matrix.Tasks}}<tr><td class="l">{{$t}}</td>
+  {{range $m := $.Matrix.Models}}{{with $c := $.Matrix.Cell $t $m}}
+  <td class="{{$c.Outcome}}" title="agent {{ptrInt $c.Agent}} · judge {{ptrInt $c.Judge}}">{{$c.Outcome}}{{if and (eq (print $c.Outcome) "timeout") $c.JudgeOK}}<br><small>judge ok</small>{{end}}{{if $c.Seconds}}<br><small>{{dur $c.Seconds}}</small>{{end}}</td>
+  {{end}}{{end}}</tr>{{end}}
+</tbody></table>
+{{else}}<div class="empty">No tasks recorded for this run.</div>{{end}}
+
+<h2>Missing</h2>
+{{if .Matrix.Missing}}<ul>{{range .Matrix.Missing}}<li>{{.}}</li>{{end}}</ul>{{else}}<p class="muted">Nothing missing — every task × model has an attempt.</p>{{end}}
+
+<h2>Attempts</h2>
+<table class="plain"><thead><tr><th>Task</th><th>Model</th><th>Iter</th><th>Agent</th><th>Judge</th><th>Clean</th><th>Time</th><th>GPU MiB</th><th>Telemetry</th></tr></thead><tbody>
+{{range .Attempts}}<tr>
+  <td>{{.TaskID}}</td><td>{{.ModelProfileID}}</td><td>{{.Iteration}}</td><td>{{ptrInt .AgentExit}}</td><td>{{ptrInt .JudgeExit}}</td><td>{{yesNo .Clean}}</td><td>{{dur .Seconds}}</td><td>{{ptrFloat .GPUPeakMiB}}</td>
+  <td>{{with .Telemetry}}<details><summary>Decode {{ptrFloat .DecodeTokensPerSecond}} tok/s</summary>
+    <div>Prefill {{ptrFloat .PrefillTokensPerSecond}} tok/s · TTFT p50 {{ptrFloat .TTFTMillisP50}} ms</div>
+    <div>Tokens in/out/reasoning {{ptrInt .InputTokens}} / {{ptrInt .OutputTokens}} / {{ptrInt .ReasoningTokens}}</div>
+    <div>Cache read/write {{ptrInt .CacheReadTokens}} / {{ptrInt .CacheWriteTokens}}</div>
+    <div>Requests {{ptrInt .ModelRequests}} · steps {{ptrInt .CompletedModelSteps}} · MTP {{ptrFloat .MTPAcceptance}}</div>
+    {{with .ToolCalls}}<ul>{{range $n, $c := .}}<li>{{$n}} {{$c}}</li>{{end}}</ul>{{end}}</details>{{else}}—{{end}}</td>
+</tr>{{else}}<tr><td colspan="9" class="muted">No attempts.</td></tr>{{end}}
+</tbody></table>
+{{template "foot" .}}

@@ -1,0 +1,12 @@
+{{define "head"}}<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{.Title}} — RunLedger</title><style>{{css}}</style></head>
+<body{{if not .Nav}} class="login"{{end}}>
+{{if .Nav}}<header class="top"><a class="brand" href="/">Run<b>Ledger</b></a><nav>
+<a href="/" {{if eq .Nav "runs"}}class="on"{{end}}>Overview</a>
+<a href="/tests" {{if eq .Nav "tests"}}class="on"{{end}}>Tests</a>
+<a href="/compare" {{if eq .Nav "compare"}}class="on"{{end}}>Compare</a>
+<a href="/models" {{if eq .Nav "models"}}class="on"{{end}}>Models</a>
+</nav></header>{{end}}
+<main>{{end}}
+{{define "foot"}}</main></body></html>{{end}}

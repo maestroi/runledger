@@ -591,3 +591,25 @@ func nullFloat(p *float64) any {
 	}
 	return *p
 }
+
+func (s *Store) ListTasks(ctx context.Context) ([]Task, error) {
+	rows, err := s.DB.QueryContext(ctx, `
+SELECT id, prompt, fixture_rev, judge_rev, repo, control, unknown_json, created_at
+FROM tasks ORDER BY id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Task
+	for rows.Next() {
+		var t Task
+		var fix, judge, repo sql.NullString
+		var control int
+		if err := rows.Scan(&t.ID, &t.Prompt, &fix, &judge, &repo, &control, &t.UnknownJSON, &t.CreatedAt); err != nil {
+			return nil, err
+		}
+		t.FixtureRev, t.JudgeRev, t.Repo, t.Control = fix.String, judge.String, repo.String, control == 1
+		out = append(out, t)
+	}
+	return out, rows.Err()
+}

@@ -1,0 +1,22 @@
+{{template "head" .}}
+<h1>Tests</h1>
+<p class="muted">Every task we have run, with pass rate per model across all runs. Retest re-runs a task's latest run with the same settings.</p>
+<div class="grid">
+{{range .Rows}}
+  <div class="card">
+    <div class="row"><span class="title">{{.Task.ID}}</span>{{if .Task.Control}}<span class="badge">control</span>{{end}}</div>
+    <div class="muted" style="font-size:.85rem">{{.Runs}} run{{if ne .Runs 1}}s{{end}}{{if .Task.FixtureRev}} · fixture {{short .Task.FixtureRev}}{{end}}{{if .Task.JudgeRev}} · judge {{short .Task.JudgeRev}}{{end}}</div>
+    {{if .Task.Prompt}}<details><summary>Prompt</summary><pre>{{.Task.Prompt}}</pre></details>{{end}}
+    <div style="margin:.7rem 0">
+    {{range $m, $s := .ByModel}}
+      <div class="mrow"><span class="mono">{{$m}}</span><div class="bar"><span style="width:{{ratio $s.Pass $s.Total}}%"></span></div><span class="muted">{{$s.Pass}}/{{$s.Total}}</span></div>
+    {{else}}<span class="muted">Never run.</span>{{end}}
+    </div>
+    {{if .LastRunID}}<div class="row"><a href="/runs/{{.LastRunID}}" class="muted">latest run <span class="mono">{{short .LastRunID}}</span></a>
+    <form class="inline" method="post" action="/runs/{{.LastRunID}}/retest"><button class="btn">Retest</button></form></div>{{end}}
+  </div>
+{{else}}
+  <div class="empty" style="grid-column:1/-1">No tests yet.</div>
+{{end}}
+</div>
+{{template "foot" .}}

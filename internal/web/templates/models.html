@@ -1,38 +1,10 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <title>Models — RunLedger</title>
-  <style>
-    body { font-family: "IBM Plex Sans", "Segoe UI", sans-serif; margin:0; background:linear-gradient(180deg,#efe8dc,#f6f3ee 40%); color:#1c1917; font-size:1rem; line-height:1.5; }
-    header, main { padding:1.5rem 2rem; }
-    header { border-bottom:1px solid #d6d3d1; }
-    h1 { margin:.4rem 0 0; font-size:2rem; line-height:1.2; }
-    nav a { color:#0f766e; margin-right:1rem; text-decoration:none; font-weight:600; }
-    table { width:100%; border-collapse:collapse; background:#fff9; }
-    th, td { text-align:left; padding:.55rem .7rem; border-bottom:1px solid #d6d3d1; }
-    .muted { color:#44403c; }
-  </style>
-</head>
-<body>
-<header>
-  <nav><a href="/">Runs</a><a href="/compare">Compare</a></nav>
-  <h1>Model profiles</h1>
-</header>
-<main>
-  <table>
-    <thead><tr><th>ID</th><th>Name</th><th>Hash</th><th>Runtime</th><th>Quant</th><th>MTP</th></tr></thead>
-    <tbody>
-      {{range .Profiles}}
-      <tr>
-        <td>{{.ID}}</td><td>{{.Name}}</td><td class="muted">{{.FileHash}}</td>
-        <td>{{.Runtime}} {{.RuntimeVersion}}</td><td>{{.Quant}}</td><td>{{.MTP}}</td>
-      </tr>
-      {{else}}
-      <tr><td colspan="6" class="muted">No profiles.</td></tr>
-      {{end}}
-    </tbody>
-  </table>
-</main>
-</body>
-</html>
+{{template "head" .}}
+<h1>Model profiles</h1>
+<div class="grid">
+{{range .Profiles}}
+  <div class="card"><div class="title">{{.Name}}</div><div class="mono muted">{{.ID}}</div>
+  <div style="margin-top:.5rem">{{if .Runtime}}<span class="badge">{{.Runtime}} {{.RuntimeVersion}}</span> {{end}}{{if .Quant}}<span class="badge">{{.Quant}}</span> {{end}}{{if .MTP}}<span class="badge">MTP {{.MTP}}</span>{{end}}</div>
+  {{if .FileHash}}<div class="mono muted" style="margin-top:.5rem">{{short .FileHash}}</div>{{end}}</div>
+{{else}}<div class="empty" style="grid-column:1/-1">No profiles.</div>{{end}}
+</div>
+{{template "foot" .}}

@@ -1,50 +1,25 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <title>RunLedger</title>
-  <style>
-    :root { --bg:#f6f3ee; --ink:#1c1917; --muted:#44403c; --line:#d6d3d1; --acc:#0f766e; }
-    body { font-family: "IBM Plex Sans", "Segoe UI", sans-serif; margin:0; background:linear-gradient(180deg,#efe8dc,#f6f3ee 40%); color:var(--ink); font-size:1rem; line-height:1.5; }
-    header { padding:1.5rem 2rem; border-bottom:1px solid var(--line); }
-    h1 { margin:0; font-size:2rem; line-height:1.2; letter-spacing:-0.02em; }
-    nav a { color:var(--acc); margin-right:1rem; text-decoration:none; }
-    main { padding:1.5rem 2rem; }
-    table { width:100%; border-collapse:collapse; background:#fff9; }
-    th, td { text-align:left; padding:.65rem .75rem; border-bottom:1px solid var(--line); font-size:.95rem; }
-    th { color:var(--muted); font-weight:600; }
-    .muted { color:var(--muted); }
-  </style>
-</head>
-<body>
-<header>
-  <h1>RunLedger</h1>
-  <nav>
-    <a href="/">Runs</a>
-    <a href="/compare">Compare</a>
-    <a href="/models">Models</a>
-  </nav>
-</header>
-<main>
-  <table>
-    <thead>
-      <tr><th>Run</th><th>Cohort</th><th>Status</th><th>Attempts</th><th>Source</th><th>Created</th></tr>
-    </thead>
-    <tbody>
-      {{range .Rows}}
-      <tr>
-        <td><a href="/runs/{{.Run.ID}}">{{.Run.ID}}</a></td>
-        <td>{{if .Snapshot}}{{.Snapshot.Cohort}}{{end}}</td>
-        <td>{{.Run.Status}}</td>
-        <td>{{.Attempts}}</td>
-        <td>{{.Run.Source}}</td>
-        <td class="muted">{{.Run.CreatedAt}}</td>
-      </tr>
-      {{else}}
-      <tr><td colspan="6" class="muted">No runs yet.</td></tr>
-      {{end}}
-    </tbody>
-  </table>
-</main>
-</body>
-</html>
+{{template "head" .}}
+<h1>Overview</h1>
+<div class="kpis">
+  <div class="kpi"><div class="v">{{.O.Runs}}</div><div class="l">Runs</div></div>
+  <div class="kpi"><div class="v">{{.O.Attempts}}</div><div class="l">Attempts</div></div>
+  <div class="kpi"><div class="v">{{pct .O.PassRate}}</div><div class="l">Pass rate</div></div>
+  <div class="kpi"><div class="v">{{.O.CompletionPct}}%</div><div class="l">Completion</div></div>
+  <div class="kpi"><div class="v">{{ptrFloat .O.MedianDecodeTPS}}</div><div class="l">Median decode tok/s</div></div>
+  <div class="kpi"><div class="v">{{ptrFloat .O.MedianTTFTMs}}</div><div class="l">Median TTFT ms</div></div>
+</div>
+<div class="grid">
+{{range .O.Summaries}}
+  <div class="card">
+    <div class="row"><a class="title mono" href="/runs/{{.Run.ID}}">{{short .Run.ID}}</a><span class="badge {{.Run.Status}}">{{.Run.Status}}</span></div>
+    <div class="muted" style="font-size:.85rem">{{.Cohort}} · {{.Run.Source}} · {{.Run.CreatedAt}}</div>
+    <div class="bar"><span style="width:{{.Percent}}%"></span></div>
+    <div class="row"><div class="stats"><span>{{.Done}}/{{.Expected}} done</span><span class="p">{{.Pass}} pass</span><span class="f">{{.Fail}} fail</span><span class="t">{{.Timeout}} timeout</span></div>
+    <span><a class="btn" href="/compare?a={{.Run.ID}}">Compare</a>
+    <form class="inline" method="post" action="/runs/{{.Run.ID}}/retest"><button class="btn">Retest</button></form></span></div>
+  </div>
+{{else}}
+  <div class="empty" style="grid-column:1/-1">No runs yet. Import a cohort or start a worker.</div>
+{{end}}
+</div>
+{{template "foot" .}}
