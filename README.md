@@ -39,14 +39,15 @@ docker compose exec runledger runledger import --data /data \
 
 Open `http://127.0.0.1:18080/` with `Authorization: Bearer $RUNLEDGER_TOKEN` (or `?token=`).
 
-## Swarm stack
+## Image publish
+
+Pushes to `main` build `ghcr.io/maestroi/runledger:<sha>` (and `:latest`) via GitHub Actions.
+
+## Swarm stack (local `docker-stack.yml`, not in git)
 
 1. Create the secret: `printf '%s' "$RUNLEDGER_TOKEN" | docker secret create runledger_token -`
 2. Label a node: `docker node update --label-add runledger=true <node>`
-3. Build/push an image and set `RUNLEDGER_IMAGE`
-4. `docker stack deploy -c docker-stack.yml runledger`
-
-Production deploy is intentionally a separate step.
+3. `RUNLEDGER_IMAGE=ghcr.io/maestroi/runledger:<sha> docker stack deploy -c docker-stack.yml runledger`
 
 ## Worker API
 
