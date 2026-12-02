@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Sign in — RunLedger</title>
+  <style>
+    :root { --ink:#1c1917; --muted:#44403c; --acc:#0f766e; --line:#d6d3d1; }
+    body { font-family: "IBM Plex Sans", "Segoe UI", sans-serif; margin:0; min-height:100vh; display:grid; place-items:center; background:linear-gradient(180deg,#efe8dc,#f6f3ee 40%); color:var(--ink); font-size:1rem; line-height:1.5; }
+    main { width:min(24rem, 92vw); }
+    h1 { margin:0 0 .35rem; font-size:2rem; line-height:1.2; letter-spacing:-0.02em; }
+    p { color:var(--muted); margin:0 0 1.25rem; }
+    label { display:block; font-weight:600; margin-bottom:.35rem; }
+    input, button { width:100%; box-sizing:border-box; font:inherit; padding:.65rem .75rem; border:1px solid var(--line); border-radius:.35rem; }
+    button { margin-top:.85rem; background:var(--acc); color:#fff; border-color:var(--acc); font-weight:600; cursor:pointer; }
+    .err { color:#991b1b; margin-bottom:.75rem; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>RunLedger</h1>
+  <p>Enter the shared bearer token to open the dashboard.</p>
+  {{if .Error}}<p class="err">{{.Error}}</p>{{end}}
+  <form method="post" action="/login">
+    <input type="hidden" name="next" value="{{.Next}}">
+    <label for="token">Token</label>
+    <input id="token" name="token" type="password" autocomplete="current-password" required autofocus>
+    <button type="submit">Sign in</button>
+  </form>
+</main>
+</body>
+</html>

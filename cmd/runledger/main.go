@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/maestro/runledger/internal/auth"
@@ -76,11 +77,41 @@ func serveCmd(args []string) {
 	mux.Handle("/mcp", mcpServer.Handler())
 	mux.Handle("/mcp/", mcpServer.Handler())
 
-	// Health without auth for swarm checks
+	// Health + login without auth for swarm checks / browser sign-in
 	outer := http.NewServeMux()
 	outer.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok"))
+	})
+	outer.HandleFunc("GET /login", func(w http.ResponseWriter, r *http.Request) {
+		next := r.URL.Query().Get("next")
+		if next == "" {
+			next = "/"
+		}
+		_ = ui.Tmpl.ExecuteTemplate(w, "login.html", map[string]any{"Next": next, "Error": ""})
+	})
+	outer.HandleFunc("POST /login", func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			http.Error(w, "bad form", http.StatusBadRequest)
+			return
+		}
+		got := r.FormValue("token")
+		next := r.FormValue("next")
+		if next == "" || !strings.HasPrefix(next, "/") {
+			next = "/"
+		}
+		if got != *token {
+			_ = ui.Tmpl.ExecuteTemplate(w, "login.html", map[string]any{
+				"Next": next, "Error": "Invalid token",
+			})
+			return
+		}
+		auth.SetTokenCookie(w, r, *token)
+		http.Redirect(w, r, next, http.StatusFound)
+	})
+	outer.HandleFunc("POST /logout", func(w http.ResponseWriter, r *http.Request) {
+		auth.ClearTokenCookie(w)
+		http.Redirect(w, r, "/login", http.StatusFound)
 	})
 	outer.Handle("/", auth.Middleware(*token, mux))
 
