@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Compare — RunLedger</title>
+  <style>
+    :root { --ink:#1c1917; --muted:#44403c; --line:#d6d3d1; --acc:#0f766e; }
+    body { font-family: "IBM Plex Sans", "Segoe UI", sans-serif; margin:0; background:linear-gradient(180deg,#efe8dc,#f6f3ee 40%); color:var(--ink); font-size:1rem; line-height:1.5; }
+    header, main { padding:1.5rem 2rem; }
+    header { border-bottom:1px solid var(--line); }
+    h1 { margin:.4rem 0 1rem; font-size:2rem; line-height:1.2; letter-spacing:-0.02em; }
+    h2 { font-size:1.35rem; margin:1.5rem 0 .75rem; }
+    nav a { color:var(--acc); margin-right:1rem; text-decoration:none; font-weight:600; }
+    input, button { padding:.45rem .65rem; font:inherit; color:var(--ink); }
+    table { width:100%; border-collapse:collapse; background:#fff9; margin-top:1rem; }
+    th, td { text-align:left; padding:.55rem .7rem; border-bottom:1px solid var(--line); font-size:1rem; }
+    .muted { color:var(--muted); }
+  </style>
+</head>
+<body>
+<header>
+  <nav><a href="/">Runs</a><a href="/models">Models</a></nav>
+  <h1>Compare runs</h1>
+  <form method="get" action="/compare">
+    <label>A <input name="a" value="{{.A}}" size="40"></label>
+    <label>B <input name="b" value="{{.B}}" size="40"></label>
+    <button type="submit">Compare</button>
+  </form>
+</header>
+<main>
+  {{if .Result}}
+  <p>Shared tasks: {{range .Result.SharedTaskIDs}}{{.}} {{else}}none{{end}}</p>
+  <p class="muted">Only in A: {{range .Result.OnlyInA}}{{.}} {{else}}—{{end}} | Only in B: {{range .Result.OnlyInB}}{{.}} {{else}}—{{end}}</p>
+  <h2>Config diff</h2>
+  <table>
+    <thead><tr><th>Key</th><th>A</th><th>B</th></tr></thead>
+    <tbody>
+      {{range $k, $v := .Result.ConfigDiff}}
+      <tr><td>{{$k}}</td><td>{{index $v 0}}</td><td>{{index $v 1}}</td></tr>
+      {{else}}
+      <tr><td colspan="3" class="muted">No config differences.</td></tr>
+      {{end}}
+    </tbody>
+  </table>
+  <h2>Paired attempts</h2>
+  <table>
+    <thead><tr><th>Task</th><th>Model</th><th>A agent/judge/clean</th><th>B agent/judge/clean</th></tr></thead>
+    <tbody>
+      {{range .Result.Paired}}
+      <tr>
+        <td>{{.TaskID}}</td><td>{{.ModelID}}</td>
+        <td>{{if .A}}{{ptrInt .A.AgentExit}} / {{ptrInt .A.JudgeExit}} / {{yesNo .A.Clean}}{{else}}missing{{end}}</td>
+        <td>{{if .B}}{{ptrInt .B.AgentExit}} / {{ptrInt .B.JudgeExit}} / {{yesNo .B.Clean}}{{else}}missing{{end}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{else}}
+  <p class="muted">Enter two run IDs to compare shared tasks only.</p>
+  {{end}}
+</main>
+</body>
+</html>

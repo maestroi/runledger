@@ -1,0 +1,21 @@
+[
+  {
+    "task": "shared",
+    "model": "bonsai",
+    "iteration": 1,
+    "exit": 0,
+    "judge": 0,
+    "seconds": 80.0,
+    "clean": true,
+    "gpu_peak_mib": 9500
+  },
+  {
+    "task": "only15",
+    "model": "caveling",
+    "iteration": 1,
+    "exit": 0,
+    "judge": 1,
+    "seconds": 20.0,
+    "clean": false
+  }
+]

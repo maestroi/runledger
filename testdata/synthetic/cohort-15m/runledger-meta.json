@@ -1,0 +1,11 @@
+{
+  "opencode_version": "2.4.3",
+  "context_tokens": 32768,
+  "reasoning_budget": 1024,
+  "seed": 42,
+  "temperature": 0,
+  "models": {
+    "bonsai": {"file_hash": "hash-bonsai", "runtime": "prism", "runtime_version": "b12232", "quant": "PTQ1_0", "mtp": "draft"},
+    "caveling": {"file_hash": "hash-caveling", "runtime": "llamacpp", "runtime_version": "b12864", "quant": "Q4_K_M", "mtp": ""}
+  }
+}

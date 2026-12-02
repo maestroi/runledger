@@ -1,0 +1,32 @@
+[
+  {
+    "task": "dual",
+    "model": "bonsai",
+    "iteration": 1,
+    "exit": 124,
+    "judge": 0,
+    "seconds": 300.1,
+    "clean": false,
+    "gpu_peak_mib": 10000,
+    "extra_field": "preserved"
+  },
+  {
+    "task": "shared",
+    "model": "bonsai",
+    "iteration": 1,
+    "exit": 0,
+    "judge": 0,
+    "seconds": 50.0,
+    "clean": true,
+    "gpu_peak_mib": 9000
+  },
+  {
+    "task": "only5",
+    "model": "inkling",
+    "iteration": 1,
+    "exit": 1,
+    "judge": 1,
+    "seconds": 10.0,
+    "clean": false
+  }
+]

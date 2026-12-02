@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Run {{.Run.ID}} — RunLedger</title>
+  <style>
+    :root { --bg:#f6f3ee; --ink:#1c1917; --muted:#44403c; --line:#d6d3d1; --acc:#0f766e; }
+    body { font-family: "IBM Plex Sans", "Segoe UI", sans-serif; margin:0; background:linear-gradient(180deg,#efe8dc,#f6f3ee 40%); color:var(--ink); font-size:1rem; line-height:1.5; }
+    header, main { padding:1.5rem 2rem; }
+    header { border-bottom:1px solid var(--line); }
+    h1 { margin:.4rem 0 0; font-size:2rem; line-height:1.2; letter-spacing:-0.02em; }
+    h2 { font-size:1.35rem; margin:1.5rem 0 .75rem; }
+    nav a { color:var(--acc); margin-right:1rem; text-decoration:none; font-weight:600; }
+    table { width:100%; border-collapse:collapse; background:#fff9; margin-top:1rem; }
+    th, td { text-align:left; padding:.55rem .7rem; border-bottom:1px solid var(--line); font-size:1rem; }
+    .muted { color:var(--muted); font-size:1rem; }
+    code { font-size:.95rem; }
+  </style>
+</head>
+<body>
+<header>
+  <nav><a href="/">Runs</a><a href="/compare?a={{.Run.ID}}">Compare from here</a></nav>
+  <h1>Run <code>{{.Run.ID}}</code></h1>
+  <p class="muted">status={{.Run.Status}} source={{.Run.Source}}
+    {{if .Snapshot}} cohort={{.Snapshot.Cohort}} deadline={{ptrInt .Snapshot.DeadlineSeconds}}s
+    {{if .Snapshot.ClonedFromID}} cloned_from={{.Snapshot.ClonedFromID}}{{end}}{{end}}
+  </p>
+</header>
+<main>
+  <h2>Attempts</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Task</th><th>Model</th><th>Iter</th>
+        <th>Agent exit</th><th>Judge exit</th><th>Clean</th>
+        <th>Seconds</th><th>Peak GPU MiB</th><th>Artifacts</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Attempts}}
+      <tr>
+        <td>{{.TaskID}}</td>
+        <td>{{.ModelProfileID}}</td>
+        <td>{{.Iteration}}</td>
+        <td>{{ptrInt .AgentExit}}</td>
+        <td>{{ptrInt .JudgeExit}}</td>
+        <td>{{yesNo .Clean}}</td>
+        <td>{{ptrFloat .Seconds}}</td>
+        <td>{{ptrFloat .GPUPeakMiB}}</td>
+        <td class="muted">{{.ArtifactDir}}</td>
+      </tr>
+      {{else}}
+      <tr><td colspan="9" class="muted">No attempts.</td></tr>
+      {{end}}
+    </tbody>
+  </table>
+</main>
+</body>
+</html>

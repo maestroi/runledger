@@ -1,0 +1,4 @@
+{
+  "shared": {"prompt": "shared task", "rev": "def", "repo": "demo"},
+  "only15": {"prompt": "only in 15m", "rev": "xyz", "repo": "demo"}
+}

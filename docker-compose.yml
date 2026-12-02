@@ -1,0 +1,21 @@
+services:
+  runledger:
+    build: .
+    image: runledger:local
+    environment:
+      RUNLEDGER_TOKEN: ${RUNLEDGER_TOKEN:-dev-token}
+    command: ["serve", "--data", "/data", "--addr", ":8080", "--token", "${RUNLEDGER_TOKEN:-dev-token}"]
+    volumes:
+      - runledger-data:/data
+      - ./testdata:/testdata:ro
+    ports:
+      - "18080:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+volumes:
+  runledger-data:

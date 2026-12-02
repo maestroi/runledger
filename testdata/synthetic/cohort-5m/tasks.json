@@ -1,0 +1,5 @@
+{
+  "dual": {"prompt": "timeout with passing judge", "rev": "abc", "repo": "demo"},
+  "shared": {"prompt": "shared task", "rev": "def", "repo": "demo"},
+  "only5": {"prompt": "only in 5m", "rev": "ghi", "repo": "demo"}
+}
