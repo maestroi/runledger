@@ -1,6 +1,7 @@
 package compare
 
 import (
+	"encoding/json"
 	"fmt"
 	"sort"
 
@@ -23,14 +24,14 @@ type AttemptView struct {
 }
 
 type ModelSummary struct {
-	ModelID              string
-	SharedTasks          int
-	JudgePasses          int
-	CleanPasses          int
-	TotalSeconds         float64
-	SecondsPerCleanPass  *float64
-	PeakGPUMiB           *float64
-	MissingTaskIDs       []string
+	ModelID             string
+	SharedTasks         int
+	JudgePasses         int
+	CleanPasses         int
+	TotalSeconds        float64
+	SecondsPerCleanPass *float64
+	PeakGPUMiB          *float64
+	MissingTaskIDs      []string
 }
 
 type Result struct {
@@ -145,6 +146,15 @@ func storeSnapshotMap(snap *store.RunSnapshot) map[string]any {
 	if snap.DeadlineSeconds != nil {
 		m["deadline_seconds"] = *snap.DeadlineSeconds
 	}
+	var cfg map[string]json.RawMessage
+	if json.Unmarshal([]byte(snap.ConfigJSON), &cfg) == nil {
+		for _, key := range []string{"tasks", "models", "execution", "opencode"} {
+			if value, ok := cfg[key]; ok {
+				m[key] = value
+			}
+		}
+	}
+
 	return m
 }
 

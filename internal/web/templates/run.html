@@ -14,6 +14,7 @@
     table { width:100%; border-collapse:collapse; background:#fff9; margin-top:1rem; }
     th, td { text-align:left; padding:.55rem .7rem; border-bottom:1px solid var(--line); font-size:1rem; }
     .muted { color:var(--muted); font-size:1rem; }
+    pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     code { font-size:.95rem; }
   </style>
 </head>
@@ -27,13 +28,16 @@
   </p>
 </header>
 <main>
+  {{with .Snapshot}}
+  <details><summary>Saved run configuration</summary><pre>{{prettyJSON .ConfigJSON}}</pre></details>
+  {{end}}
   <h2>Attempts</h2>
   <table>
     <thead>
       <tr>
         <th>Task</th><th>Model</th><th>Iter</th>
         <th>Agent exit</th><th>Judge exit</th><th>Clean</th>
-        <th>Seconds</th><th>Peak GPU MiB</th><th>Artifacts</th>
+        <th>Seconds</th><th>Peak GPU MiB</th><th>Telemetry</th><th>Artifacts</th>
       </tr>
     </thead>
     <tbody>
@@ -47,10 +51,19 @@
         <td>{{yesNo .Clean}}</td>
         <td>{{ptrFloat .Seconds}}</td>
         <td>{{ptrFloat .GPUPeakMiB}}</td>
+        <td>{{with .Telemetry}}<details><summary>Decode {{ptrFloat .DecodeTokensPerSecond}} tok/s</summary>
+          <div>Prefill {{ptrFloat .PrefillTokensPerSecond}} tok/s</div>
+          <div>TTFT p50 {{ptrFloat .TTFTMillisP50}} ms</div>
+          <div>Tokens in / out / reasoning {{ptrInt .InputTokens}} / {{ptrInt .OutputTokens}} / {{ptrInt .ReasoningTokens}}</div>
+          <div>Cache read / write {{ptrInt .CacheReadTokens}} / {{ptrInt .CacheWriteTokens}}</div>
+          <div>Model requests {{ptrInt .ModelRequests}} · completed steps {{ptrInt .CompletedModelSteps}}</div>
+          <div>Inference samples {{ptrInt .InferenceSamples}} · MTP acceptance (0–1) {{ptrFloat .MTPAcceptance}}</div>
+          {{with .ToolCalls}}<ul>{{range $name, $count := .}}<li>{{$name}} {{$count}}</li>{{end}}</ul>{{end}}
+        </details>{{else}}—{{end}}</td>
         <td class="muted">{{.ArtifactDir}}</td>
       </tr>
       {{else}}
-      <tr><td colspan="9" class="muted">No attempts.</td></tr>
+      <tr><td colspan="10" class="muted">No attempts.</td></tr>
       {{end}}
     </tbody>
   </table>

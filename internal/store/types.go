@@ -57,6 +57,22 @@ type Run struct {
 	CreatedAt     string
 }
 
+type Telemetry struct {
+	InputTokens            *int           `json:"input_tokens,omitempty"`
+	OutputTokens           *int           `json:"output_tokens,omitempty"`
+	ReasoningTokens        *int           `json:"reasoning_tokens,omitempty"`
+	CacheReadTokens        *int           `json:"cache_read_tokens,omitempty"`
+	CacheWriteTokens       *int           `json:"cache_write_tokens,omitempty"`
+	ModelRequests          *int           `json:"model_requests,omitempty"`
+	CompletedModelSteps    *int           `json:"completed_model_steps,omitempty"`
+	ToolCalls              map[string]int `json:"tool_calls,omitempty"`
+	PrefillTokensPerSecond *float64       `json:"prefill_tokens_per_second,omitempty"`
+	DecodeTokensPerSecond  *float64       `json:"decode_tokens_per_second,omitempty"`
+	TTFTMillisP50          *float64       `json:"ttft_ms_p50,omitempty"`
+	MTPAcceptance          *float64       `json:"mtp_acceptance,omitempty"`
+	InferenceSamples       *int           `json:"inference_samples,omitempty"`
+}
+
 type Attempt struct {
 	ID             string
 	RunID          string
@@ -72,6 +88,7 @@ type Attempt struct {
 	TranscriptPath string
 	Fingerprint    string
 	UnknownJSON    string
+	Telemetry      *Telemetry `json:"telemetry,omitempty"`
 	CreatedAt      string
 }
 

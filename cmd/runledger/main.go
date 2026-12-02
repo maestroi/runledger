@@ -30,6 +30,8 @@ func main() {
 		serveCmd(os.Args[2:])
 	case "import":
 		importCmd(os.Args[2:])
+	case "attach-telemetry":
+		attachTelemetryCmd(os.Args[2:])
 	case "mock-worker":
 		mockWorkerCmd(os.Args[2:])
 	default:
@@ -44,6 +46,7 @@ func usage() {
 Usage:
   runledger serve --data DIR --token TOKEN [--addr :8080]
   runledger import --data DIR --source PATH [--cohort 5m|15m|30m] [--fail-after N]
+  runledger attach-telemetry --data DIR < telemetry.json
   runledger mock-worker --url URL --token TOKEN --worker-id ID
 `)
 }
@@ -117,6 +120,30 @@ func serveCmd(args []string) {
 
 	log.Printf("runledger listening on %s (data=%s)", *addr, *data)
 	log.Fatal(http.ListenAndServe(*addr, outer))
+}
+
+func attachTelemetryCmd(args []string) {
+	fs := flag.NewFlagSet("attach-telemetry", flag.ExitOnError)
+	data := fs.String("data", "/data", "data directory")
+	_ = fs.Parse(args)
+	var measurements map[string]store.Telemetry
+	decoder := json.NewDecoder(os.Stdin)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&measurements); err != nil {
+		log.Fatal(err)
+	}
+	if len(measurements) == 0 {
+		log.Fatal("no attempt telemetry supplied")
+	}
+	s, err := store.Open(*data)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer s.Close()
+	if err := s.AttachTelemetry(context.Background(), measurements); err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("Telemetry attached to %d attempts\n", len(measurements))
 }
 
 func importCmd(args []string) {

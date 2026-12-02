@@ -34,11 +34,11 @@ type Options struct {
 }
 
 type Outcome struct {
-	ImportID       string
-	RunID          string
-	SnapshotID     string
+	ImportID         string
+	RunID            string
+	SnapshotID       string
 	AttemptsInserted int
-	Status         string
+	Status           string
 }
 
 func Import(ctx context.Context, s *store.Store, opt Options) (*Outcome, error) {
@@ -112,12 +112,10 @@ func Import(ctx context.Context, s *store.Store, opt Options) (*Outcome, error) 
 		_ = json.Unmarshal(b, &taskMap)
 	}
 
-	configJSON := "{}"
-	unknownSnap := map[string]any{}
+	config := map[string]any{"tasks": taskMap}
 	opencodePath := filepath.Join(opt.SourceDir, "opencode.json")
-	if b, err := os.ReadFile(opencodePath); err == nil {
-		configJSON = string(b)
-		_ = json.Unmarshal(b, &unknownSnap)
+	if b, err := os.ReadFile(opencodePath); err == nil && json.Valid(b) {
+		config["opencode"] = json.RawMessage(b)
 	}
 
 	// Optional metadata sidecar
@@ -126,6 +124,17 @@ func Import(ctx context.Context, s *store.Store, opt Options) (*Outcome, error) 
 	if b, err := os.ReadFile(metaPath); err == nil {
 		_ = json.Unmarshal(b, &meta)
 	}
+
+	for _, key := range []string{"models", "execution"} {
+		if value, ok := meta[key]; ok {
+			config[key] = value
+		}
+	}
+	encodedConfig, err := json.Marshal(config)
+	if err != nil {
+		return finish(store.StatusImportIncomplete, err.Error())
+	}
+	configJSON := string(encodedConfig)
 
 	deadline := cohortDeadline(opt.Cohort)
 	modelIDs := map[string]struct{}{}
@@ -142,6 +151,9 @@ func Import(ctx context.Context, s *store.Store, opt Options) (*Outcome, error) 
 		}
 		if repo, ok := raw["repo"].(string); ok {
 			t.Repo = repo
+		}
+		if judge, ok := raw["judge_sha256"].(string); ok {
+			t.JudgeRev = judge
 		}
 		if c, ok := raw["control"].(bool); ok && c {
 			t.Control = true
@@ -426,4 +438,3 @@ func sorted(m map[string]struct{}) []string {
 	}
 	return out
 }
-

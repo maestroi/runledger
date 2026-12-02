@@ -13,8 +13,8 @@ import (
 )
 
 type Store struct {
-	DB       *sql.DB
-	DataDir  string
+	DB        *sql.DB
+	DataDir   string
 	Artifacts string
 }
 
@@ -60,11 +60,11 @@ INSERT INTO model_profiles (id, name, file_hash, runtime, runtime_version, quant
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(id) DO UPDATE SET
   name=excluded.name,
-  file_hash=excluded.file_hash,
-  runtime=excluded.runtime,
-  runtime_version=excluded.runtime_version,
-  quant=excluded.quant,
-  mtp=excluded.mtp,
+  file_hash=COALESCE(excluded.file_hash, model_profiles.file_hash),
+  runtime=COALESCE(excluded.runtime, model_profiles.runtime),
+  runtime_version=COALESCE(excluded.runtime_version, model_profiles.runtime_version),
+  quant=COALESCE(excluded.quant, model_profiles.quant),
+  mtp=COALESCE(excluded.mtp, model_profiles.mtp),
   unknown_json=excluded.unknown_json
 `, p.ID, p.Name, nullStr(p.FileHash), nullStr(p.Runtime), nullStr(p.RuntimeVersion),
 		nullStr(p.Quant), nullStr(p.MTP), p.UnknownJSON, p.CreatedAt)
@@ -365,6 +365,12 @@ func scanAttemptRow(sc interface{ Scan(dest ...any) error }) (Attempt, error) {
 		&gpu, &clean, &art, &trans, &a.Fingerprint, &a.UnknownJSON, &a.CreatedAt)
 	if err != nil {
 		return a, err
+	}
+	var extensions struct {
+		Telemetry *Telemetry `json:"telemetry"`
+	}
+	if json.Unmarshal([]byte(a.UnknownJSON), &extensions) == nil {
+		a.Telemetry = extensions.Telemetry
 	}
 	a.Clean = clean == 1
 	a.ArtifactDir = art.String

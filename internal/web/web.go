@@ -2,6 +2,7 @@ package web
 
 import (
 	"embed"
+	"encoding/json"
 	"fmt"
 	"html/template"
 	"net/http"
@@ -21,6 +22,17 @@ type UI struct {
 
 func New(s *store.Store) (*UI, error) {
 	t, err := template.New("").Funcs(template.FuncMap{
+		"prettyJSON": func(raw string) string {
+			var value any
+			if json.Unmarshal([]byte(raw), &value) != nil {
+				return raw
+			}
+			formatted, err := json.MarshalIndent(value, "", "  ")
+			if err != nil {
+				return raw
+			}
+			return string(formatted)
+		},
 		"ptrInt": func(p *int) string {
 			if p == nil {
 				return "—"

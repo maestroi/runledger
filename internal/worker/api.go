@@ -10,8 +10,8 @@ import (
 )
 
 type API struct {
-	Store         *store.Store
-	StaleAfter    time.Duration
+	Store      *store.Store
+	StaleAfter time.Duration
 }
 
 func (a *API) Register(mux *http.ServeMux) {
@@ -71,17 +71,18 @@ func (a *API) heartbeat(w http.ResponseWriter, r *http.Request) {
 }
 
 type submitReq struct {
-	WorkerID       string   `json:"worker_id"`
-	RunID          string   `json:"run_id"`
-	TaskID         string   `json:"task_id"`
-	ModelProfileID string   `json:"model_profile_id"`
-	Iteration      int      `json:"iteration"`
-	AgentExit      *int     `json:"agent_exit"`
-	JudgeExit      *int     `json:"judge_exit"`
-	Seconds        *float64 `json:"seconds"`
-	GPUPeakMiB     *float64 `json:"gpu_peak_mib"`
-	Clean          bool     `json:"clean"`
-	Fingerprint    string   `json:"fingerprint"`
+	WorkerID       string           `json:"worker_id"`
+	RunID          string           `json:"run_id"`
+	TaskID         string           `json:"task_id"`
+	ModelProfileID string           `json:"model_profile_id"`
+	Iteration      int              `json:"iteration"`
+	AgentExit      *int             `json:"agent_exit"`
+	JudgeExit      *int             `json:"judge_exit"`
+	Seconds        *float64         `json:"seconds"`
+	GPUPeakMiB     *float64         `json:"gpu_peak_mib"`
+	Clean          bool             `json:"clean"`
+	Fingerprint    string           `json:"fingerprint"`
+	Telemetry      *store.Telemetry `json:"telemetry"`
 }
 
 func (a *API) submit(w http.ResponseWriter, r *http.Request) {
@@ -103,10 +104,13 @@ func (a *API) submit(w http.ResponseWriter, r *http.Request) {
 	}
 	_ = a.Store.UpsertTask(r.Context(), store.Task{ID: req.TaskID})
 	_ = a.Store.UpsertModelProfile(r.Context(), store.ModelProfile{ID: req.ModelProfileID, Name: req.ModelProfileID})
+	extensions, _ := json.Marshal(struct {
+		Telemetry *store.Telemetry `json:"telemetry,omitempty"`
+	}{req.Telemetry})
 	aAttempt := store.Attempt{
 		ID: uuid.NewString(), RunID: req.RunID, TaskID: req.TaskID, ModelProfileID: req.ModelProfileID,
 		Iteration: req.Iteration, AgentExit: req.AgentExit, JudgeExit: req.JudgeExit,
-		Seconds: req.Seconds, GPUPeakMiB: req.GPUPeakMiB, Clean: req.Clean, Fingerprint: req.Fingerprint,
+		Seconds: req.Seconds, GPUPeakMiB: req.GPUPeakMiB, Clean: req.Clean, Fingerprint: req.Fingerprint, UnknownJSON: string(extensions),
 	}
 	if err := a.Store.SubmitAttempt(r.Context(), aAttempt); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
