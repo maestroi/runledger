@@ -107,3 +107,26 @@ func TestCompareAndModels(t *testing.T) {
 	expect(t, do(h, "GET", "/compare"), 200, "Enter two run IDs")
 	expect(t, do(h, "GET", "/models"), 200, "bonsai")
 }
+
+func TestRetestRejectsCrossSite(t *testing.T) {
+	s, h, id := server(t, true)
+	for _, hdr := range [][2]string{{"Sec-Fetch-Site", "cross-site"}, {"Origin", "https://evil.example"}} {
+		req := httptest.NewRequest("POST", "/runs/"+id+"/retest", nil)
+		req.Header.Set(hdr[0], hdr[1])
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != 403 {
+			t.Fatalf("%v: %d", hdr, rec.Code)
+		}
+	}
+	if runs, _ := s.ListRuns(context.Background()); len(runs) != 1 {
+		t.Fatal("cross-site request created a run")
+	}
+	req := httptest.NewRequest("POST", "/runs/"+id+"/retest", nil)
+	req.Header.Set("Sec-Fetch-Site", "same-origin")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != 303 {
+		t.Fatalf("same-origin: %d", rec.Code)
+	}
+}

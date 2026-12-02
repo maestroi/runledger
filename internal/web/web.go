@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"html/template"
 	"net/http"
+	"net/url"
 	"strconv"
 	"time"
 
@@ -128,6 +129,10 @@ func (u *UI) tests(w http.ResponseWriter, r *http.Request) {
 
 // retest mirrors POST /api/runs/clone: clone the snapshot and queue a new run.
 func (u *UI) retest(w http.ResponseWriter, r *http.Request) {
+	if !sameOrigin(r) {
+		http.Error(w, "cross-site request rejected", http.StatusForbidden)
+		return
+	}
 	run, err := u.Store.GetRun(r.Context(), r.PathValue("id"))
 	if err != nil {
 		http.Error(w, "run not found", http.StatusNotFound)
@@ -183,4 +188,16 @@ func (u *UI) models(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	u.render(w, "models.html", map[string]any{"Title": "Models", "Nav": "models", "Profiles": profiles})
+}
+
+// sameOrigin blocks cross-site form posts (CSRF). Non-browser clients send neither header.
+func sameOrigin(r *http.Request) bool {
+	if sfs := r.Header.Get("Sec-Fetch-Site"); sfs != "" {
+		return sfs == "same-origin"
+	}
+	if o := r.Header.Get("Origin"); o != "" {
+		u, err := url.Parse(o)
+		return err == nil && u.Host == r.Host
+	}
+	return true
 }
